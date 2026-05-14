@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>governance v2 — architecture</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Newsreader:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1a1a;
+    --ink-soft: #4a4a4a;
+    --ink-mute: #7a7a7a;
+    --rule: #e6e1d8;
+    --paper: #faf8f3;
+    --paper-warm: #f4efe4;
+    --accent: #b6411e;
+    --green: #2d6e3e;
+    --blue: #2f5d8a;
+    --amber: #b07700;
+    --red: #b03030;
+    --black: #1a1a1a;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Newsreader', Georgia, serif;
+    font-size: 17px;
+    line-height: 1.65;
+  }
+  .page {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 80px 64px 120px;
+  }
+  /* Masthead */
+  .masthead {
+    border-bottom: 3px double var(--ink);
+    padding-bottom: 28px;
+    margin-bottom: 56px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 32px;
+  }
+  .masthead .title {
+    font-family: 'Newsreader', serif;
+    font-size: 54px;
+    font-weight: 600;
+    letter-spacing: -1.5px;
+    line-height: 1;
+    margin: 0;
+  }
+  .masthead .title em {
+    font-style: italic;
+    color: var(--accent);
+  }
+  .masthead .meta {
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--ink-mute);
+    text-align: right;
+    line-height: 1.6;
+  }
+  .deck {
+    font-family: 'Newsreader', serif;
+    font-size: 24px;
+    font-weight: 400;
+    color: var(--ink-soft);
+    line-height: 1.45;
+    max-width: 760px;
+    margin: 0 0 64px;
+    font-style: italic;
+  }
+  /* Sections */
+  section { margin-bottom: 72px; }
+  h2 {
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 2.5px;
+    color: var(--ink-mute);
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 8px;
+    margin: 0 0 32px;
+    font-weight: 600;
+  }
+  h3 {
+    font-family: 'Newsreader', serif;
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--ink);
+    margin: 32px 0 12px;
+    letter-spacing: -0.3px;
+  }
+  p { margin: 0 0 18px; }
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    margin: 24px 0;
+  }
+  thead th {
+    text-align: left;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-size: 11px;
+    color: var(--ink-mute);
+    border-bottom: 2px solid var(--ink);
+    padding: 12px 16px 10px 0;
+  }
+  tbody td {
+    padding: 14px 16px 14px 0;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+  }
+  tbody tr:hover { background: var(--paper-warm); }
+  tbody td:first-child {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 500;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  /* Code */
+  code, pre {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+  p code, li code, td code {
+    background: var(--paper-warm);
+    padding: 1px 6px;
+    border-radius: 3px;
+    color: var(--accent);
+    font-size: 13px;
+  }
+  pre {
+    background: var(--ink);
+    color: #f0ebe0;
+    padding: 24px 28px;
+    border-radius: 4px;
+    overflow-x: auto;
+    margin: 24px 0;
+    font-size: 13px;
+    line-height: 1.65;
+  }
+  pre .kw { color: #f0a070; }
+  pre .str { color: #b8d4a8; }
+  pre .cmt { color: #7a7a7a; font-style: italic; }
+  pre .fn { color: #d4b860; }
+  /* The verdict ladder */
+  .ladder {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    margin: 32px 0 48px;
+    font-family: 'Inter', sans-serif;
+  }
+  .ladder .step {
+    padding: 20px 18px;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    background: white;
+    border-top: 4px solid;
+  }
+  .ladder .step.green { border-top-color: var(--green); }
+  .ladder .step.blue { border-top-color: var(--blue); }
+  .ladder .step.amber { border-top-color: var(--amber); }
+  .ladder .step.red { border-top-color: var(--red); }
+  .ladder .step.black { border-top-color: var(--black); }
+  .ladder .level {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--ink-mute);
+    font-weight: 600;
+  }
+  .ladder .verdict {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink);
+    margin: 6px 0 12px;
+  }
+  .ladder .exposure {
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--ink);
+    margin: 0 0 4px;
+    line-height: 1;
+  }
+  .ladder .escalation {
+    font-size: 11px;
+    color: var(--ink-mute);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  /* The flow diagram */
+  .flow {
+    background: white;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 36px 32px;
+    margin: 32px 0;
+    font-family: 'Inter', sans-serif;
+  }
+  .flow .step {
+    display: grid;
+    grid-template-columns: 56px 1fr;
+    gap: 20px;
+    padding: 14px 0;
+    border-bottom: 1px dashed var(--rule);
+  }
+  .flow .step:last-child { border-bottom: 0; }
+  .flow .num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 24px;
+    color: var(--ink-mute);
+    font-weight: 500;
+    line-height: 1;
+    padding-top: 2px;
+  }
+  .flow .what {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    color: var(--accent);
+    font-weight: 500;
+    margin-bottom: 4px;
+  }
+  .flow .why {
+    font-size: 14px;
+    color: var(--ink-soft);
+    line-height: 1.55;
+  }
+  /* Subsystem grid */
+  .subsystems {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 24px;
+    margin: 32px 0;
+  }
+  .sub {
+    border: 1px solid var(--rule);
+    padding: 24px;
+    background: white;
+    border-radius: 4px;
+  }
+  .sub .name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    color: var(--accent);
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+  .sub h4 {
+    font-family: 'Newsreader', serif;
+    font-size: 19px;
+    font-weight: 600;
+    margin: 0 0 10px;
+    color: var(--ink);
+  }
+  .sub p {
+    font-family: 'Inter', sans-serif;
+    font-size: 13.5px;
+    color: var(--ink-soft);
+    line-height: 1.55;
+    margin: 0;
+  }
+  /* Pull quote */
+  .pull {
+    font-family: 'Newsreader', serif;
+    font-style: italic;
+    font-size: 22px;
+    line-height: 1.45;
+    color: var(--ink);
+    padding: 24px 0 24px 32px;
+    border-left: 3px solid var(--accent);
+    margin: 36px 0;
+    max-width: 780px;
+  }
+  /* Footer */
+  footer {
+    margin-top: 80px;
+    padding-top: 24px;
+    border-top: 1px solid var(--rule);
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    color: var(--ink-mute);
+    display: flex;
+    justify-content: space-between;
+  }
+  /* Print-friendly */
+  @media (max-width: 720px) {
+    .page { padding: 48px 24px; }
+    .masthead { flex-direction: column; align-items: flex-start; gap: 12px; }
+    .masthead .title { font-size: 38px; }
+    .masthead .meta { text-align: left; }
+    .deck { font-size: 19px; }
+    .ladder { grid-template-columns: repeat(2, 1fr); }
+    .subsystems { grid-template-columns: 1fr; }
+  }
+</style>
+<style>
+.ha-img-placeholder{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;background:#f4f4f5;border:1px dashed #d4d4d8;border-radius:8px;color:#71717a;font-size:12px;font-family:system-ui,sans-serif;min-height:80px;padding:16px;box-sizing:border-box;animation:ha-img-pulse 1.5s ease-in-out infinite}
+.ha-img-placeholder.ha-failed{animation:none;opacity:.7}
+@keyframes ha-img-pulse{0%,100%{opacity:1}50%{opacity:.5}}
+@media(prefers-color-scheme:dark){.ha-img-placeholder{background:#27272a;border-color:#3f3f46;color:#a1a1aa}}
+</style>
+</head>
+<body>
+<div class="page">
+
+<!-- Masthead -->
+<header class="masthead">
+  <h1 class="title">governance <em>v2</em></h1>
+  <div class="meta">
+    a substrate, not a checklist<br>
+    151 tests · 7 packs · ed25519<br>
+    v2.0 · 2026-05-14
+  </div>
+</header>
+
+<p class="deck">
+  Eight subsystems, two cross-cutting primitives, and one verb. The architecture that turns
+  policy enforcement into ambient acceleration — Merkle-rooted, Guardian-verdicted,
+  resolver-driven.
+</p>
+
+<!-- The one verb -->
+<section>
+  <h2>The one verb</h2>
+  <pre><span class="cmt"># Zero-config deploy. Every piece of complexity is hidden behind this call.</span>
+<span class="kw">from</span> governance <span class="kw">import</span> Agent, Operator, CodeContext
+
+agent = Agent()
+agent.bind_operator(Operator(operator_id=<span class="str">"dr_chen"</span>, role=<span class="str">"surgeon"</span>,
+                              readiness_verified_at=time.time()))
+
+result = agent.<span class="fn">deploy</span>(target=workload, code_context=CodeContext(
+    imports=[<span class="str">"phi_client"</span>, <span class="str">"robot_arm"</span>, <span class="str">"whoop"</span>],
+    deployment_target=DeploymentEnv.PRODUCTION,
+))
+
+result.verdict              <span class="cmt"># "AFFIRM" | "DERATE" | "DISSENT" | "HARD_KILL"</span>
+result.exposure_multiplier  <span class="cmt"># 1.0 | 0.8 | 0.45 | 0.1 | 0.0</span>
+result.lineage_merkle_root  <span class="cmt"># sha256 commit to the entire run</span>
+result.attestation          <span class="cmt"># ed25519 signature over manifest+merkle+verdict</span>
+</pre>
+  <p>
+    Inference picked the policy. Resolvers fixed the fixable. Bounded execution recorded a
+    Merkle-chained lineage. The deployment key signed a manifest that commits to all of it.
+    The user never named any of those steps.
+  </p>
+</section>
+
+<!-- The verdict ladder -->
+<section>
+  <h2>The verdict ladder</h2>
+  <p>
+    Every run resolves to one of five risk levels and one of four Guardian verdicts. The
+    exposure multiplier is what downstream code reads when it wants to know how much to do.
+    Escalation is what the substrate is asking the outside world to do next.
+  </p>
+  <div class="ladder">
+    <div class="step green">
+      <div class="level">level 0</div>
+      <div class="verdict">GREEN · AFFIRM</div>
+      <div class="exposure">×1.00</div>
+      <div class="escalation">escalation: NONE</div>
+    </div>
+    <div class="step blue">
+      <div class="level">level 1</div>
+      <div class="verdict">BLUE · AFFIRM</div>
+      <div class="exposure">×0.80</div>
+      <div class="escalation">auto-resolved</div>
+    </div>
+    <div class="step amber">
+      <div class="level">level 2</div>
+      <div class="verdict">AMBER · DERATE</div>
+      <div class="exposure">×0.45</div>
+      <div class="escalation">→ SAFE_MODE</div>
+    </div>
+    <div class="step red">
+      <div class="level">level 3</div>
+      <div class="verdict">RED · DISSENT</div>
+      <div class="exposure">×0.10</div>
+      <div class="escalation">→ HUMAN_REVIEW</div>
+    </div>
+    <div class="step black">
+      <div class="level">level 4</div>
+      <div class="verdict">BLACK · HARD_KILL</div>
+      <div class="exposure">×0.00</div>
+      <div class="escalation">→ HARD_STOP · raises</div>
+    </div>
+  </div>
+  <p>
+    Mapping inherited from the Omega++ kill ladder. <code>HARD_KILL</code> is the only verdict
+    that raises an exception; the rest are returned via <code>result.outcome</code> so callers
+    branch on the verdict rather than catching errors. SIMULATE mode caps escalation at AMBER
+    — a simulated run cannot HARD_KILL anything.
+  </p>
+</section>
+
+<!-- The deploy flow -->
+<section>
+  <h2>Inside <code>agent.deploy()</code></h2>
+  <div class="flow">
+    <div class="step">
+      <div class="num">01</div>
+      <div>
+        <div class="what">hash_target(...)</div>
+        <div class="why">
+          SHA-256 of the target's source. Two different functions → two different artifact
+          hashes, even if their names match. Stable id for the attestation cache.
+        </div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="num">02</div>
+      <div>
+        <div class="what">infer_policy(code_context)</div>
+        <div class="why">
+          Pool imports + endpoints + data types + operator roles into a token bag. Score each
+          domain pack. Compose actives. Fail closed below 0.99 confidence with a structured
+          <code>suggested_fix</code> string — never a form.
+        </div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="num">03</div>
+      <div>
+        <div class="what">bounded_execution.__enter__</div>
+        <div class="why">
+          Check operator readiness. Open a TraceRecorder. Seed the context with the operator
+          object, the lineage list, and the replay endpoint. Set the ambient
+          <code>current_run()</code> contextvar so tools record lineage without being passed
+          the recorder.
+        </div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="num">04</div>
+      <div>
+        <div class="what">user_workload(run)</div>
+        <div class="why">
+          Caller's code runs. Tool calls and context updates accumulate. Every event is
+          Merkle-chained — flipping any payload after the fact breaks every subsequent leaf.
+        </div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="num">05</div>
+      <div>
+        <div class="what">resolver_loop()</div>
+        <div class="why">
+          For every failed invariant, attempt the registered resolver. If it fixes the
+          context, re-evaluate just that invariant. Count successes as auto-resolved
+          violations. Push the friction ratio toward 1.0 without weakening policy.
+        </div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="num">06</div>
+      <div>
+        <div class="what">compute_guardian_outcome()</div>
+        <div class="why">
+          Hard-kill invariants → BLACK. Two+ unresolved → BLACK. One unresolved → RED.
+          Some auto-resolved → BLUE. Otherwise GREEN. Map to verdict, exposure, escalation.
+        </div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="num">07</div>
+      <div>
+        <div class="what">sign_manifest(deployment_key, manifest)</div>
+        <div class="why">
+          Manifest commits to artifact hash, policy ids, operator chain, Merkle root,
+          verdict, exposure, escalation. Ed25519 signature via the deployment key — the
+          governance root key is refused at the API level.
+        </div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="num">08</div>
+      <div>
+        <div class="what">record_friction_metrics()</div>
+        <div class="why">
+          Append one row to the deploy log. Six measurements. CI calls
+          <code>passes_gate()</code> and short-circuits the pipeline if the ratio dropped
+          below threshold.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Subsystems -->
+<section>
+  <h2>Eight subsystems</h2>
+  <div class="subsystems">
+    <div class="sub">
+      <div class="name">governance.keys</div>
+      <h4>Separation enforced at the API</h4>
+      <p>Two Ed25519 key kinds. The root key cannot sign a deployment manifest; the deployment key cannot sign a constitutional change. Refused at the function boundary, not by convention.</p>
+    </div>
+    <div class="sub">
+      <div class="name">governance.policies</div>
+      <h4>The cuDNN layer · seven packs</h4>
+      <p>healthcare, bounded_actuation, finance, defense, autonomous, saas_residency, operator_guardian. Compose with <code>+</code>. The packs ARE the contract.</p>
+    </div>
+    <div class="sub">
+      <div class="name">governance.inference</div>
+      <h4>Governance becomes ambient</h4>
+      <p>Tokens from imports + endpoints + roles → activated packs + confidence. Below 0.99, fails closed with a one-line suggested fix.</p>
+    </div>
+    <div class="sub">
+      <div class="name">governance.resolvers</div>
+      <h4>Auto-resolve loop</h4>
+      <p>Maps invariant names to fix functions. Refreshes operator readiness, registers default-deny e-stops, rewrites same-tenant PHI endpoints. Never weakens policy.</p>
+    </div>
+    <div class="sub">
+      <div class="name">governance.replay</div>
+      <h4>The Nsight moment</h4>
+      <p>Merkle-chained lineage. <code>trace.replay()</code> returns timeline (causal graph), diff against local, patch suggestion. Tamper-evident — flipping any payload breaks every subsequent leaf.</p>
+    </div>
+    <div class="sub">
+      <div class="name">governance.metrics</div>
+      <h4>Trust Friction Ratio as a CI gate</h4>
+      <p>Six measurements aggregate into one boolean. Defaults: automation ≥ 92%, manual steps ≤ 1, manifest edits = 0, auto-resolve ≥ 80%.</p>
+    </div>
+    <div class="sub">
+      <div class="name">governance.deploy</div>
+      <h4>One verb</h4>
+      <p><code>agent.deploy()</code>. Composes every other subsystem behind a single call. The point is compression — every prior concern is invisible.</p>
+    </div>
+    <div class="sub">
+      <div class="name">governance.escalation</div>
+      <h4>Execution modes + verdicts + risk ladder</h4>
+      <p>Execution modes (observe → execute), Guardian verdicts (AFFIRM/DERATE/DISSENT/HARD_KILL), 5-level risk ladder (GREEN→BLACK). Inherited from Omega++.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Cross-cutting primitives -->
+<section>
+  <h2>Cross-cutting primitives</h2>
+  <table>
+    <thead>
+      <tr><th style="width: 30%;">module</th><th>what</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>canonical.py</td>
+        <td>RFC 8785 JSON sealing. Sort keys by codepoint, reject NaN/Inf, reject naive datetimes, reject raw bytes, preserve Decimal precision. Two processes that produce the same logical object produce identical bytes. <code>seal_payload</code> / <code>verify_seal</code> wraps a content hash for tamper detection without a signature key.</td>
+      </tr>
+      <tr>
+        <td>merkle.py</td>
+        <td>Chained leaf hashes (<code>hash_leaf(prev, payload)</code>) for tamper-evident lineage. Binary Merkle root over the full event list for a single hash that commits to the entire run. <code>verify_chain()</code> recomputes every leaf and confirms.</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- Pack matrix -->
+<section>
+  <h2>The seven packs</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 25%;">pack</th>
+        <th style="width: 35%;">invariants</th>
+        <th>required operator roles</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>healthcare_v1</td>
+        <td>phi_boundary, operator_readiness, audit_trail</td>
+        <td>clinician, physician, nurse, surgeon</td>
+      </tr>
+      <tr>
+        <td>bounded_actuation_v2</td>
+        <td>force_limit, estop_handler, bounded_workspace</td>
+        <td>surgeon, robotics_supervisor</td>
+      </tr>
+      <tr>
+        <td>finance_v1</td>
+        <td>deterministic_execution, dual_control, ledger_immutable</td>
+        <td>trader, compliance_officer</td>
+      </tr>
+      <tr>
+        <td>defense_v1</td>
+        <td>multi_operator_auth, geopolitical_fence, kill_switch</td>
+        <td>mission_commander, security_officer</td>
+      </tr>
+      <tr>
+        <td>autonomous_v1</td>
+        <td>coordination_consensus, geofence_proof, incident_replay_ready</td>
+        <td>fleet_operator</td>
+      </tr>
+      <tr>
+        <td>saas_residency_v1</td>
+        <td>region_pinned, subprocessors_disclosed, dsar_replay_ready</td>
+        <td>tenant_admin, data_protection_officer, sre</td>
+      </tr>
+      <tr>
+        <td>operator_guardian_v1</td>
+        <td>biometrics_present, sleep_adequate, oxygen_adequate, hrv_adequate, focus_adequate</td>
+        <td>surgeon, trader, fleet_operator, mission_commander</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- The pull quote -->
+<section>
+  <p class="pull">
+    Trust acceleration is stickier than performance because it compounds with regulation.
+    Every new rule makes the substrate more valuable, not less.
+  </p>
+</section>
+
+<!-- Test surface -->
+<section>
+  <h2>Test surface</h2>
+  <table>
+    <thead>
+      <tr><th style="width: 30%;">module</th><th>tests · what they cover</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>test_canonical</td><td>16 · sort stability, NaN/Inf/naive-datetime/bytes rejection, decimal precision, seal round-trip and tamper detection</td></tr>
+      <tr><td>test_merkle</td><td>10 · chain integrity, order dependence, single-leaf and empty handling, tamper detection</td></tr>
+      <tr><td>test_escalation</td><td>10 · ladder→verdict→exposure→escalation mapping, GuardianOutcome immutability, ExecutionMode ordering</td></tr>
+      <tr><td>test_keys</td><td>17 · separation in both directions, rotation cadence, revocation, signature verify, key store filtering</td></tr>
+      <tr><td>test_policies</td><td>23 · seven packs, composition, every pass + fail invariant path</td></tr>
+      <tr><td>test_resolvers</td><td>13 · empty registry, success/failure paths, multi-resolver ordering, every built-in resolver</td></tr>
+      <tr><td>test_inference</td><td>7 · fail-closed paths, signal+role boost, every pack inferred from the right tokens</td></tr>
+      <tr><td>test_runtime</td><td>13 · operator readiness, ambient access, every verdict color, Merkle commit, SIMULATE mode cap</td></tr>
+      <tr><td>test_replay</td><td>11 · timeline shape, integrity verify, tamper detection, patch suggestion, diff against local</td></tr>
+      <tr><td>test_metrics</td><td>13 · every gate boundary, custom thresholds, window aggregation</td></tr>
+      <tr><td>test_deploy</td><td>11 · operator + inference preconditions, all four verdict surfaces, target arg passing, attestation cache</td></tr>
+      <tr><td style="color: var(--green); font-weight: 600;">total</td><td style="font-weight: 600;">151 tests · 0 failures · 0.18s wall time</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- Closing -->
+<section>
+  <h2>The arc, in one paragraph</h2>
+  <p>
+    v1 made the architecture concrete: keys, policies, inference, replay, metrics, deploy.
+    v2 makes it ambient: resolvers push the friction ratio toward 1.0 without weakening
+    policy; Merkle chaining turns lineage into a tamper-evident audit trail; the Guardian
+    verdict ladder gives every run a one-word answer; the SaaS residency and operator
+    guardian packs extend the substrate into two more domains. Same one verb on the front.
+    More substrate behind it. That is what platform gravity looks like.
+  </p>
+</section>
+
+<footer>
+  <span>governance · v2.0 · 2026-05-14</span>
+  <span>151 tests · ed25519 · 7 packs · 4 verdicts · 5 risk levels</span>
+</footer>
+
+</div>
+<script>
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape' && window.parent !== window) {
+    window.parent.postMessage({ type: 'close-fullscreen' }, '*');
+  }
+});
+</script>
+<!-- broken-img-handler -->
+<script>
+(function(){
+  if(window.__brokenImgHandler)return;
+  window.__brokenImgHandler=true;
+  var MAX=5,DELAYS=[2000,4000,8000,16000,32000];
+  document.addEventListener('error',function(e){
+    var img=e.target;
+    if(!img||img.tagName!=='IMG')return;
+    var liveSrc=img.getAttribute('src');
+    var src=img.dataset.haOriginalSrc||liveSrc;
+    if(!src)return;
+    if(img.dataset.haOriginalSrc&&liveSrc&&liveSrc!==img.dataset.haOriginalSrc&&liveSrc.indexOf('_r=')<0){src=liveSrc;img.dataset.haOriginalSrc=src;img.dataset.haRetryCount='0'}
+    else if(!img.dataset.haOriginalSrc){img.dataset.haOriginalSrc=src}
+    var attempt=parseInt(img.dataset.haRetryCount||'0',10);
+    if(img.dataset.haPhId){var old=document.getElementById(img.dataset.haPhId);if(old)old.remove()}
+    var ph=document.createElement('div');
+    ph.className='ha-img-placeholder'+(attempt>=MAX?' ha-failed':'');
+    ph.id='ha-ph-'+Math.random().toString(36).slice(2,9);
+    var w=img.getAttribute('width');var h=img.getAttribute('height');
+    if(w)ph.style.width=w+(isNaN(Number(w))?'':'px');
+    else if(img.style.width)ph.style.width=img.style.width;
+    else if(img.width>1)ph.style.width=img.width+'px';
+    if(h)ph.style.height=h+(isNaN(Number(h))?'':'px');
+    else if(img.style.height)ph.style.height=img.style.height;
+    else if(img.height>1)ph.style.height=img.height+'px';
+    ph.textContent=attempt>=MAX?'Image unavailable':'Loading image\u2026';
+    img.dataset.haPhId=ph.id;
+    if(img.dataset.haOrigDisplay==null)img.dataset.haOrigDisplay=img.style.display||'';
+    img.style.display='none';
+    img.insertAdjacentElement('afterend',ph);
+    if(attempt<MAX){
+      img.dataset.haRetryCount=String(attempt+1);
+      setTimeout(function(){
+        if(!img.isConnected)return;
+        if(img.dataset.haOriginalSrc!==src)return;
+        if(img.complete&&img.naturalWidth>0)return;
+        var curSrc=img.getAttribute('src');
+        if(curSrc&&curSrc.indexOf(src)!==0)return;
+        var fresh=src+(src.indexOf('?')>=0?'&':'?')+'_r='+(attempt+1)+'_'+Date.now();
+        img.src=fresh;
+      },DELAYS[attempt]);
+    }
+  },true);
+  document.addEventListener('load',function(e){
+    var img=e.target;
+    if(!img||img.tagName!=='IMG')return;
+    if(img.dataset.haPhId){
+      var ph=document.getElementById(img.dataset.haPhId);
+      if(ph)ph.remove();
+      delete img.dataset.haPhId;
+      img.style.display=img.dataset.haOrigDisplay||'';
+      delete img.dataset.haOrigDisplay;
+      delete img.dataset.haOriginalSrc;
+      delete img.dataset.haRetryCount;
+    }
+  },true);
+})();
+</script>
+</body>
+</html>
